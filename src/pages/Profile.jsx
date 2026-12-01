@@ -229,6 +229,7 @@ const Profile = () => {
             </div>
           </div>
         </div>
+        
 
         <div className="space-y-5">
           <Tabs items={[{ id: "contact", label: "Contact & access" }, { id: "personal", label: "Personal details" }]} value={profileTab} onChange={setProfileTab} />
@@ -289,6 +290,7 @@ const Profile = () => {
                   }
                   placeholder="name@company.com"
                   className={inputClass}
+                  
                 />
               </div>
               <div>

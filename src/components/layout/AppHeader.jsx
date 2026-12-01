@@ -147,8 +147,7 @@ const AppHeader = ({
     if (!shouldLogout) {
       return;
     }
-    await logout();
-    navigate("/login");
+    try { await logout(); } finally { navigate("/login", { replace: true }); }
   };
 
   const pageCategory =
@@ -297,7 +296,7 @@ const AppHeader = ({
                     </div>
                   </div>
                   <div className="header-menu-list">
-                    <button
+                    {!profile.authenticationDisabled && <button
                       type="button"
                       className="header-menu-item"
                       onClick={() => navigate("/profile")}
@@ -309,7 +308,7 @@ const AppHeader = ({
                         <strong>Profile</strong>
                         <small>Review account information and preferences</small>
                       </span>
-                    </button>
+                    </button>}
                     <button
                       type="button"
                       className="header-menu-item"
@@ -323,7 +322,7 @@ const AppHeader = ({
                         <small>Open workspace configuration and policies</small>
                       </span>
                     </button>
-                    {!profile.authenticationDisabled && <button
+                    <button
                       type="button"
                       className="header-menu-item"
                       onClick={handleLogout}
@@ -335,7 +334,7 @@ const AppHeader = ({
                         <strong>Logout</strong>
                         <small>Exit the application and return to sign in</small>
                       </span>
-                    </button>}
+                    </button>
                   </div>
                 </div>
               )}

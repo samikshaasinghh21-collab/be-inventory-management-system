@@ -11,8 +11,7 @@ export function attendanceWorkbook(records, month) {
   for (const record of records) {
     const statuses = attendanceStatuses(record.statuses, month);
     const t = attendanceTotals(statuses);
-    const workedDays = statuses.map(status => status === 'P' ? 1 : status === 'H' ? 0.5 : 0);
-    rows.push([record.employeeId, record.employeeName, month, ...workedDays, t.P, t.A, t.L, t.H, t.O, t.total, t.worked, t.unpaid, t.paid]);
+    rows.push([record.employeeId, record.employeeName, month, ...statuses, t.P, t.A, t.L, t.H, t.O, t.total, t.worked, t.unpaid, t.paid]);
   }
   const sheet = XLSX.utils.aoa_to_sheet(rows, { dateNF: 'dd/mm/yyyy' });
   sheet['!cols'] = rows[0].map((_, i) => ({ wch: i === 1 ? 28 : i < 3 ? 20 : i < days + 3 ? 12 : 16 }));

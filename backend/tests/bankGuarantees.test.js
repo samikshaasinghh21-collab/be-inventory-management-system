@@ -16,6 +16,13 @@ test('BG rejects missing fields, invalid dates, nonpositive amounts, invalid ban
   for(const change of [{projectId:0},{guaranteeNumber:''},{amount:0},{amount:-1},{securityPercentage:101},{expiryDate:'2026-02-30'},{expiryDate:'2025-12-31'},{claimDeadline:'2025-12-31'},{contractValue:''},{issuingBank:{...bank,name:''}},{claimantBank:{...bank,email:'invalid'}},{issuingBank:{...bank,accountNumber:123}}]) assert.equal(guaranteeSchema.safeParse({...fixture(),...change}).success,false,JSON.stringify(change));
   assert.equal(closureSchema.safeParse({closureDate:'2026-10-01',reason:'',revision:1}).success,false);
 });
+test('security, expenses and release details validate and retain separate values',()=>{
+  const data=guaranteeSchema.parse({...fixture(),securityDetails:{reference:'FD-44',bankName:'Test Bank',securityAmount:12000,depositDate:'2026-01-01',maturityDate:'2027-01-01'},bankCommission:250,renewalCharges:75});
+  assert.equal(data.securityDetails.securityAmount,12000);
+  assert.equal(data.totalExpenses,325);
+  assert.equal(guaranteeSchema.safeParse({...fixture(),securityDetails:{reference:'FD-44',bankName:'Test Bank',securityAmount:-1,depositDate:'2026-01-01',maturityDate:'2025-01-01'}}).success,false);
+  assert.equal(closureSchema.safeParse({closureDate:'2026-10-01',releaseDate:'2026-10-01',securityAmountReleased:0,bankConfirmation:'BANK-REF-1',reason:'Released by bank',revision:2}).success,true);
+});
 test('claim period is independently entered and expired guarantees never auto-close',()=>{
   assert.equal(guaranteeSchema.parse({...fixture(),claimDeadline:'2026-10-01'}).claimDeadline,'2026-10-01');
   assert.equal(bgStatus({...fixture(),expiryDate:'2026-10-01'},'2026-11-11'),'Expired');

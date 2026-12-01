@@ -6,7 +6,7 @@ import Button from "../components/common/Button";
 import { completePasswordMfa, login, loginWithPasskey } from "../services/authService";
 const validateEmail = (value) => /.+@.+\..+/.test(value);
 
-const Login = () => {
+const Login = ({ backendUnavailable = false }) => {
   const navigate = useNavigate();
   const timersRef = useRef([]);
   const [email, setEmail] = useState("");
@@ -16,7 +16,7 @@ const Login = () => {
   const [mfaTransaction, setMfaTransaction] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState(backendUnavailable ? "The sign-in service is unavailable. Check your connection and try again." : "");
   const [authStep, setAuthStep] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -46,7 +46,7 @@ const Login = () => {
       return;
     }
     const nextErrors = {
-      email: email.trim() ? (validateEmail(email) ? "" : "Enter a valid email") : "Email is required",
+      email: email.trim() ? (validateEmail(email) ? "" : "Enter a valid email address") : "Username or email is required",
       password: password ? "" : "Password is required",
     };
 
@@ -72,10 +72,11 @@ const Login = () => {
       setIsSuccess(true);
       setAuthStep("Welcome back");
       timersRef.current = [
-        setTimeout(() => navigate("/"), 700),
+        setTimeout(() => navigate("/", { replace: true }), 700),
       ];
     } catch (error) {
-      setFormError(error?.response?.data?.error || error?.message || "Sign in failed");
+      const unavailable = !error?.response || error.response.status >= 500;
+      setFormError(unavailable ? "The sign-in service is unavailable. Check your connection and try again." : (error?.response?.data?.error || "Incorrect username/email or password."));
       setAuthStep("");
       setIsSubmitting(false);
     }
@@ -100,7 +101,7 @@ const Login = () => {
       <form className="be-signin" onSubmit={handleSubmit} noValidate aria-busy={isSubmitting}>
         {formError && <p className="people-notice people-notice-warning" role="alert">{formError}</p>}
         {!totpRequired ? <>
-          <label htmlFor="email">Work email<input id="email" className="people-input" type="email" autoComplete="email" autoFocus required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@company.com" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} />{errors.email && <small id="email-error" className="people-field-error">{errors.email}</small>}</label>
+          <label htmlFor="email">Username / Email<input id="email" className="people-input" type="text" autoComplete="username" autoFocus required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@company.com" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} />{errors.email && <small id="email-error" className="people-field-error">{errors.email}</small>}</label>
           <label htmlFor="password">Password<div className="be-password-field"><input id="password" className="people-input" type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "password-error" : undefined} /><button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>{errors.password && <small id="password-error" className="people-field-error">{errors.password}</small>}</label>
           <Link className="be-forgot-link" to="/forgot-password">Forgot password?</Link>
         </> : <label htmlFor="totpCode">Authenticator or recovery code<input id="totpCode" className="people-input" type="text" autoComplete="one-time-code" autoFocus required value={totpCode} onChange={(event) => setTotpCode(event.target.value)} placeholder="Enter your verification code" /></label>}

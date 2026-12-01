@@ -23457,7 +23457,7 @@ app.use((err, _req, res, _next) => {
   const status = Number(err?.statusCode || err?.status || 500);
   res.status(status).json({
     ok: false,
-    code: status === 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR",
+    code: err?.publicCode || (status === 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR"),
     error: process.env.NODE_ENV === "production" && status >= 500
       ? "Internal server error"
       : (err?.message ?? "Internal server error"),

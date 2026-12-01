@@ -70,7 +70,7 @@
 - Employee exit/relieving records
 - Fields: `EmployeeID`, `RelievingDate`, `ExitReason`, `ChecklistItems`, `Status`
 
-### Backend API Endpoints
+### Backend API Endpoints 
 
 **Location**: [backend/src/server.js](backend/src/server.js)
 

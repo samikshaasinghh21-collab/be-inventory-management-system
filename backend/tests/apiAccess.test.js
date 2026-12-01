@@ -28,6 +28,8 @@ test("production 5xx responses do not expose internal error details", () => {
     { ok: false, code: "INTERNAL_ERROR", error: "Internal server error" }
   );
   assert.equal(sanitizeErrorPayload(400, { error: "Useful validation" }, true).error, "Useful validation");
+  assert.equal(sanitizeErrorPayload(503, { code: "BANK_GUARANTEE_SCHEMA_REQUIRED", error: "private schema detail" }, true).error,
+    "Bank guarantee database migration 013 is required. Contact your administrator to apply pending migrations.");
 });
 
 test("pagination is bounded and preserves the existing response envelope", () => {

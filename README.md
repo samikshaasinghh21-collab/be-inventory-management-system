@@ -12,7 +12,7 @@ React and Express application covering inventory, procurement, HRMS, project man
 
 1. Copy `.env.example` to `.env`.
 2. Copy `backend/.env.example` to `backend/.env` and provide database credentials.
-3. Create a development administrator through the documented seed environment values. Set `AUTH_DISABLED=false` to require normal login; see the temporary bypass section below.
+3. For normal login, create an administrator with `npm run admin:create`. For a local UI preview, keep `AUTH_DISABLED=true`.
 4. Install dependencies with `npm ci`.
 5. Apply schema changes with `npm run db:migrate`.
 6. Start both services with `npm run dev:all`.
@@ -21,20 +21,10 @@ The frontend runs on `http://localhost:5173`; Vite proxies `/api` to the API on 
 
 ## Temporary Login Bypass
 
-Login is temporarily disabled by default. The backend `AUTH_DISABLED` switch is
-also read by the frontend through `/api/auth/mode`, so login and account-entry
-URLs redirect to the dashboard without a separate frontend setting or rebuild.
-The backend uses an active database user (preferring `SUPER_ADMIN_EMAIL`, then
-`ADMIN_EMAIL`, then an administrator), preserving valid user IDs for profile,
-ownership, audit, and foreign-key references. Existing role permissions remain
-in effect. MFA enrollment, session cookies, CSRF tokens, and step-up prompts are
-not required for this temporary access. Logout is hidden while bypassed.
-
-Set `AUTH_DISABLED=false` in `backend/.env` and restart the backend to restore
-normal login, session, CSRF, and MFA checks. Existing login code, passwords,
-passkeys, and accounts are retained. While bypassed, anyone who can reach the
-app has the selected user's access, including in production. The database must
-be available and contain an active account.
+Local preview access is enabled by default. Set `AUTH_DISABLED=false` in
+`backend/.env` to require normal database backed login and session checks. In
+bypass mode, live data still requires the backend, SQL Server, and an active
+database user. Offline preview is read-only and shows the UI without live data.
 
 ## Verification
 
@@ -75,7 +65,7 @@ Operational requirements:
 
 ## Access control
 
-With `AUTH_DISABLED=false`, public endpoints are limited to authentication flows and `/api/health`. Every other API requires an enrolled session and a module permission. During the temporary bypass, API requests use the selected active database user and retain module permission checks. UI route guards are a user-experience feature; backend permission checks are authoritative.
+With `AUTH_DISABLED=false`, public endpoints are limited to authentication flows and `/api/health`. Every other API requires an enrolled session and a module permission. UI route guards are a user-experience feature; backend permission checks are authoritative.
 
 ## Repository layout
 

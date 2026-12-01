@@ -750,7 +750,7 @@ const ReceiveGoods = () => {
       setLocations(Array.isArray(locationList) ? locationList : []);
       setProjects(getProjects());
     } catch (error) {
-      setApiError(
+      setApiError( 
         error?.response?.data?.error ??
           error?.message ??
           "Failed to load receive-goods data."

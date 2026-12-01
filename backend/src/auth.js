@@ -75,9 +75,8 @@ const csrfCookieOptions = () => ({
 });
 const cleanEmail = (value) => String(value || "").trim().toLowerCase();
 const requiresMfaEnrollment = () => env("REQUIRE_MFA_ENROLLMENT", "false").toLowerCase() === "true";
-// Temporary switch shared with the frontend through /auth/mode.
-export const authenticationDisabled = () =>
-  env("AUTH_DISABLED", "true").toLowerCase() === "true";
+// Development-only preview access. Set AUTH_DISABLED=false to require sessions.
+export const authenticationDisabled = () => env("AUTH_DISABLED", "true").toLowerCase() === "true";
 
 const appOrigins = () => {
   const configured = env("WEBAUTHN_ORIGINS", env("WEBAUTHN_ORIGIN", env("APP_PUBLIC_URL", env("TRUSTED_FRONTEND_ORIGIN"))))
@@ -227,14 +226,12 @@ export const ensureAuthSchema = async () => {
       const existing = await pool.request().input("Email", sql.NVarChar(320), email)
         .query("SELECT UserId FROM dbo.AppUsers WHERE Email=@Email");
       if (existing.recordset[0]) {
-        await pool.request().input("Email", sql.NVarChar(320), email)
-          .input("Role", sql.NVarChar(50), role)
+        await pool.request().input("Email", sql.NVarChar(320), email).input("Role", sql.NVarChar(50), role)
           .query("UPDATE dbo.AppUsers SET RoleName=@Role,IsActive=1,AccountStatus=N'Active',UpdatedAt=SYSUTCDATETIME() WHERE Email=@Email");
       } else {
         const hash = await argon2.hash(password, { type: argon2.argon2id });
         await pool.request().input("Name", sql.NVarChar(200), env(`${prefix}_NAME`, role))
-          .input("Email", sql.NVarChar(320), email).input("Hash", sql.NVarChar(255), hash)
-          .input("Role", sql.NVarChar(50), role)
+          .input("Email", sql.NVarChar(320), email).input("Hash", sql.NVarChar(255), hash).input("Role", sql.NVarChar(50), role)
           .query("INSERT dbo.AppUsers(FullName,Email,PasswordHash,RoleName) VALUES(@Name,@Email,@Hash,@Role)");
       }
     }
@@ -438,16 +435,8 @@ export const authenticate = async (req, res, next) => {
           CASE WHEN u.RoleName=N'Super Admin' THEN 0 WHEN u.RoleName=N'Admin' THEN 1 ELSE 2 END,u.UserId
       `);
       const row = result.recordset[0];
-      if (!row) {
-        return res.status(503).json({ ok: false, code: "AUTH_BYPASS_USER_MISSING", error: "No active development user is available" });
-      }
-      req.session = {
-        SessionId: null,
-        AuthenticationMethod: "development_bypass",
-        AssuranceLevel: "development_bypass",
-        StepUpScopesJson: JSON.stringify({ "*": "2999-12-31T23:59:59.999Z" }),
-        EnrollmentOnly: false,
-      };
+      if (!row) return res.status(503).json({ ok: false, code: "AUTH_BYPASS_USER_MISSING", error: "No active development user is available" });
+      req.session = { SessionId: null, AuthenticationMethod: "development_bypass", AssuranceLevel: "development_bypass", StepUpScopesJson: JSON.stringify({ "*": "2999-12-31T23:59:59.999Z" }), EnrollmentOnly: false };
       req.user = { ...publicUser(row), enrollmentRequired: false, authenticationDisabled: true };
       return next();
     }
@@ -790,11 +779,11 @@ export const createAuthRouter = () => {
       idleExpiresAt: req.session.IdleExpiresAt,
     },
   }));
+  router.get("/me", authenticate, (req, res) => res.json({ ok: true, user: req.user }));
   router.get("/mode", (req, res) => {
     res.set("Cache-Control", "no-store");
     return res.json({ ok: true, authenticationDisabled: authenticationDisabled() });
   });
-  router.get("/me", authenticate, (req, res) => res.json({ ok: true, user: req.user }));
 
   router.post("/logout", authenticate, async (req, res, next) => {
     try {

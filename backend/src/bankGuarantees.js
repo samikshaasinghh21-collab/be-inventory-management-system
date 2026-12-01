@@ -9,6 +9,20 @@ let schemaPromise;
 export function ensureBankGuaranteeSchema() {
   if (!schemaPromise) schemaPromise = (async () => {
     const pool = await getPool();
+    if (process.env.NODE_ENV === 'production') {
+      const installed = await pool.request().query(`
+        SELECT COUNT(*) AS TableCount FROM sys.tables
+        WHERE schema_id=SCHEMA_ID(N'dbo') AND name IN
+          (N'BankGuarantees',N'BankGuaranteeHistory',N'BankGuaranteeDocuments')
+      `);
+      if (Number(installed.recordset[0]?.TableCount) !== 3) {
+        const error = new Error('Bank guarantee database migration 013 is required.');
+        error.statusCode = 503;
+        error.publicCode = 'BANK_GUARANTEE_SCHEMA_REQUIRED';
+        throw error;
+      }
+      return;
+    }
     const migration = await readFile(new URL('../migrations/013-bank-guarantees.sql', import.meta.url), 'utf8');
     const tx = pool.transaction(); await tx.begin();
     try {
@@ -51,7 +65,7 @@ export function createBankGuaranteeRouter() {
   router.get('/:id',async(req,res,next)=>{try{
     const p=await getPool();const id=Number(req.params.id);
     const row=(await p.request().input('Id',sql.Int,id).query('SELECT * FROM dbo.BankGuarantees WHERE Id=@Id')).recordset[0];if(!row)throw fail(404,'Bank guarantee not found');
-    const history=(await p.request().input('Id',sql.Int,id).query('SELECT Revision,Action,Reason,DataJson,ActorId,CreatedAt FROM dbo.BankGuaranteeHistory WHERE GuaranteeId=@Id ORDER BY Revision')).recordset.map(h=>({revision:h.Revision,action:h.Action,reason:h.Reason,snapshot:JSON.parse(h.DataJson),actorId:h.ActorId,createdAt:h.CreatedAt}));
+    const history=(await p.request().input('Id',sql.Int,id).query('SELECT h.Revision,h.Action,h.Reason,h.DataJson,h.ActorId,h.CreatedAt,u.FullName AS ActorName,u.Email AS ActorEmail FROM dbo.BankGuaranteeHistory h LEFT JOIN dbo.AppUsers u ON u.UserId=h.ActorId WHERE h.GuaranteeId=@Id ORDER BY h.Revision')).recordset.map(h=>({revision:h.Revision,action:h.Action,reason:h.Reason,snapshot:JSON.parse(h.DataJson),actorId:h.ActorId,actorName:h.ActorName || h.ActorEmail || `User ${h.ActorId}`,createdAt:h.CreatedAt}));
     const documents=(await p.request().input('Id',sql.Int,id).query('SELECT Id,Revision,Purpose,FileName,CreatedAt FROM dbo.BankGuaranteeDocuments WHERE GuaranteeId=@Id ORDER BY Id')).recordset.map(d=>({id:d.Id,revision:d.Revision,purpose:d.Purpose,name:d.FileName,createdAt:d.CreatedAt}));
     const data=unpack(row);res.json({...data,status:bgStatus(data),history,documents});
   }catch(e){next(e);}});
@@ -76,7 +90,9 @@ export function createBankGuaranteeRouter() {
       }
       if(closing){
         if(control.closureDate<previous.issueDate || control.closureDate>todayIndia())throw fail(400,'Closure date must be between issue date and today.');
-        data={...JSON.parse(JSON.stringify(previous)),closed:true,closureDate:control.closureDate,closureReason:control.reason};
+        if(control.releaseDate && (control.releaseDate<previous.issueDate || control.releaseDate>todayIndia()))throw fail(400,'Release date must be between issue date and today.');
+        if(control.securityAmountReleased!=null && previous.securityDetails?.securityAmount!=null && control.securityAmountReleased>previous.securityDetails.securityAmount)throw fail(400,'Released security cannot exceed the security / FD amount held.');
+        data={...JSON.parse(JSON.stringify(previous)),closed:true,closureDate:control.closureDate,releaseDate:control.releaseDate || control.closureDate,securityAmountReleased:control.securityAmountReleased,bankConfirmation:control.bankConfirmation,closureReason:control.reason};
         for(const key of ['id','revision','createdAt','updatedAt'])delete data[key];
       }else{
         const project=(await new sql.Request(tx).input('ProjectId',sql.Int,data.projectId).query(`${projectsQuery} WHERE p.ProjectId=@ProjectId`)).recordset[0];

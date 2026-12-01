@@ -11,27 +11,16 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${base}/login`, { waitUntil: "domcontentloaded" });
-  console.log("Checking login redirect");
-  await page.waitForURL(`${base}/`);
-  assert.equal(await page.locator('input[type="password"]').count(), 0);
+  await page.route("**/api/auth/me", (route) => route.fulfill({ status: 401, json: { ok: false, code: "AUTH_REQUIRED" } }));
   await page.goto(`${base}/inventory/purchase-order`, { waitUntil: "domcontentloaded" });
-  console.log("Checking direct route");
-  await page.getByRole("banner").waitFor();
-  assert.equal(new URL(page.url()).pathname, "/inventory/purchase-order");
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await page.getByRole("banner").waitFor();
-  assert.equal(new URL(page.url()).pathname, "/inventory/purchase-order");
-  assert.equal(await page.locator('input[type="password"]').count(), 0);
-
-  // Simulate restoration without changing the running backend's access mode.
-  await page.route("**/api/auth/mode", (route) => route.fulfill({
-    json: { ok: true, authenticationDisabled: false },
-  }));
-  await page.goto(`${base}/login`, { waitUntil: "domcontentloaded" });
+  console.log("Checking protected direct route");
+  await page.waitForURL(`${base}/login`);
   await page.locator('input[type="password"]').waitFor();
   assert.equal(new URL(page.url()).pathname, "/login");
+  await page.getByLabel("Username / Email").waitFor();
+  await page.getByRole("button", { name: /sign in/i }).waitFor();
   assert.deepEqual(errors, []);
-  console.log("PASS: login bypass, direct route, refresh, restored login form, no frontend exceptions");
+  console.log("PASS: protected route redirects to usable login form without frontend exceptions");
 } finally {
   await browser.close();
 }

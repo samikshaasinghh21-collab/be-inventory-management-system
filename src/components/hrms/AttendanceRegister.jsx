@@ -5,6 +5,8 @@ import { monthKey } from '../../../shared/payroll.js';
 import { downloadAttendance } from '../../utils/attendanceExport.js';
 import { saveHrmsAttendance, emitHrmsAttendanceChange, getHrmsAttendanceErrorMessage } from '../../services/hrmsAttendanceApi';
 
+const STATUS_LABELS = { A: 'Absent', O: 'Holiday', H: 'Half Day', L: 'Leave', P: 'Present' };
+
 export default function AttendanceRegister({ employees, records, state, employeeState, onSaved }) {
   const [date, setDate] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
   const month = date.slice(0, 7);
@@ -64,7 +66,7 @@ export default function AttendanceRegister({ employees, records, state, employee
       <Button variant="secondary" disabled={!complete || saving} onClick={() => downloadAttendance(rows, month)}>Download Excel</Button>
     </div>
     <p className="text-sm text-slate-600">Selected date: {formatAttendanceDate(date)}. Save All Attendance and Download Excel include the full month, {formatAttendanceDate(dates[0])} to {formatAttendanceDate(dates.at(-1))}.</p>
-    <p className="text-sm text-slate-600">A = Absent &middot; O = Holiday &middot; H = Half Day &middot; L = Leave &middot; P = Present</p>
+    <p className="text-sm text-slate-600">Attendance statuses: Present, Absent, Holiday, Leave, Half Day.</p>
     {(error || state.error || employeeState.error) && <p role="alert">{error || state.error || employeeState.error}</p>}
     {message && <p role="status">{message}</p>}
     {!ready && !state.error && !employeeState.error && <p>{state.loading || employeeState.loading ? 'Loading attendance…' : 'Add employees to record attendance.'}</p>}
@@ -84,7 +86,7 @@ const AttendanceRow = memo(function AttendanceRow({ employeeId, employeeName, mo
   const totals = attendanceTotals(statuses);
   return <tr className="border-t">
     <th className="p-2 text-left whitespace-nowrap">{employeeName}<small className="block">{employeeId}</small></th>
-    {statuses.map((status, i) => <td key={i} className="p-1"><select className="rounded border p-1" aria-label={`${employeeName}, day ${i + 1}`} value={status} disabled={disabled} onChange={e => onChange({ employeeId, month, statuses }, i, e.target.value)}>{['A','O','H','L','P'].map(value => <option key={value}>{value}</option>)}</select></td>)}
-    {['A','O','H','L','P','total','worked','paid','unpaid'].map(key => <td key={key} className="p-2 text-center">{totals[key]}</td>)}
+    {statuses.map((status, i) => <td key={i} className="p-1"><select className="rounded border p-1" aria-label={`${employeeName}, day ${i + 1}`} value={status} disabled={disabled} onChange={e => onChange({ employeeId, month, statuses }, i, e.target.value)}>{['A','O','H','L','P'].map(value => <option key={value} value={value}>{STATUS_LABELS[value]}</option>)}</select></td>)}
+    {['A','O','H','L','P','total','worked','paid','unpaid'].map(key => <td key={key} className="p-2 text-center">{key in STATUS_LABELS ? STATUS_LABELS[key] + ': ' : ''}{totals[key]}</td>)}
   </tr>;
 });

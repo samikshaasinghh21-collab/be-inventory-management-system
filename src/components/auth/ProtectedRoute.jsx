@@ -33,15 +33,7 @@ const ProtectedRoute = () => {
     return <div className="min-h-screen bg-slate-50 p-8 text-sm text-slate-600" role="status">Checking your session…</div>;
   }
   if (state.status === "unavailable") {
-    return (
-      <>
-        <div className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-sm text-amber-900" role="status">
-          Offline preview: you can browse the interface. Live data and server saves are unavailable until the server reconnects.
-          <button type="button" className="ml-3 font-semibold underline" onClick={() => window.location.reload()}>Retry connection</button>
-        </div>
-        <Outlet context={{ offlinePreview: true }} />
-      </>
-    );
+    return <><div className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-sm text-amber-900" role="status">Offline preview: live data and server saves are unavailable until the server reconnects.<button type="button" className="ml-3 font-semibold underline" onClick={() => window.location.reload()}>Retry connection</button></div><Outlet context={{ offlinePreview: true }} /></>;
   }
   if (!state.user) {
     return <Navigate replace to="/login" state={{ from: location }} />;
