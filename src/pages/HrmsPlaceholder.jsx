@@ -2998,12 +2998,16 @@ const AddEmployeePage = () => {
 
             <div className="grid content-start gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
               <p className="text-xs font-bold text-slate-700">Photo</p>
-              <div className="grid aspect-square place-items-center rounded-md border border-slate-200 bg-white">
-                <Avatar
-                  initials={getInitials(form.fullName)}
-                  size="lg"
-                  src={form.photo}
-                />
+              <div className="grid aspect-square w-full place-items-center overflow-hidden rounded-md border border-slate-200 bg-white">
+                {form.photo ? (
+                  <img
+                    src={form.photo}
+                    alt={`${form.fullName || "Employee"} photo`}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Avatar initials={getInitials(form.fullName)} size="lg" />
+                )}
               </div>
               <Input type="file" accept="image/*" onChange={handlePhotoUpload} />
             </div>
@@ -6671,7 +6675,7 @@ const PayslipPage = () => {
           #payslip-print-area { padding: 12mm !important; box-sizing: border-box; font-size: 11px; }
           #payslip-print-area .lg\\:grid-cols-2,
           #payslip-print-area .sm\\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-          #payslip-print-area img { max-height: 64px; }
+          #payslip-print-area .payslip-company-logo { width: 112px; height: 88px; max-height: none; object-fit: contain; flex: none; }
           #payslip-print-area > div { break-inside: avoid; }
         }`}</style>
         <div className="flex justify-end">
@@ -6691,7 +6695,7 @@ const PayslipPage = () => {
               <img
                 src={companyLogo}
                 alt={`${companyName} logo`}
-                className="h-16 w-16 object-contain"
+                className="payslip-company-logo h-22 w-28 shrink-0 object-contain"
                 onError={(event) => {
                   event.currentTarget.onerror = null;
                   event.currentTarget.src = defaultBrandLogoUrl;
